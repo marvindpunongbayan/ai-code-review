@@ -1,0 +1,11 @@
+ai-code-review:
+  stage: test
+  image: python:3.12-alpine
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  allow_failure: true
+  script:
+    - |
+      : "${AI_REVIEW_REF:?Set AI_REVIEW_REF to a release tag, for example v0.1.0}"
+      pip install --no-cache-dir "ai-code-review @ https://github.com/marvindpunongbayan/ai-code-review/archive/${AI_REVIEW_REF}.tar.gz"
+      ai-code-review

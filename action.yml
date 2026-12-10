@@ -1,0 +1,53 @@
+name: AI Code Review
+description: Review pull requests with Claude and post the findings as one comment.
+branding:
+  icon: check-circle
+  color: orange
+
+inputs:
+  anthropic-api-key:
+    description: Anthropic API key. Store it as a repository secret.
+    required: true
+  github-token:
+    description: Token used to read the pull request and post the comment.
+    default: ${{ github.token }}
+  model:
+    description: Claude model ID. Leave empty for the default.
+    default: ""
+  extra-rules:
+    description: Project-specific review rules appended to the prompt.
+    default: ""
+  ignore:
+    description: Extra comma-separated file patterns to skip, for example "*/migrations/*,*.snap".
+    default: ""
+  max-batches:
+    description: Maximum Claude requests per pull request.
+    default: ""
+  batch-char-budget:
+    description: Maximum diff characters per request.
+    default: ""
+  per-file-char-cap:
+    description: Maximum diff characters kept per file.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install ai-code-review
+      shell: bash
+      run: python -m pip install --no-cache-dir "${{ github.action_path }}"
+    - name: Review the pull request
+      shell: bash
+      run: ai-code-review
+      env:
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        AI_REVIEW_MODEL: ${{ inputs.model }}
+        AI_REVIEW_EXTRA_RULES: ${{ inputs.extra-rules }}
+        AI_REVIEW_IGNORE: ${{ inputs.ignore }}
+        AI_REVIEW_MAX_BATCHES: ${{ inputs.max-batches }}
+        AI_REVIEW_BATCH_CHAR_BUDGET: ${{ inputs.batch-char-budget }}
+        AI_REVIEW_PER_FILE_CHAR_CAP: ${{ inputs.per-file-char-cap }}
