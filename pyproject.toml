@@ -8,10 +8,26 @@ version = "0.1.0"
 description = "AI code review for GitLab merge requests and GitHub pull requests, powered by Claude."
 readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Marvin Punongbayan" }]
+keywords = ["code-review", "claude", "anthropic", "gitlab", "github-actions", "ci"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+    "Typing :: Typed",
+]
 dependencies = [
     "anthropic>=0.121.0,<1",
     "requests>=2.31,<3",
 ]
+
+[project.urls]
+Homepage = "https://github.com/marvindpunongbayan/ai-code-review"
+Issues = "https://github.com/marvindpunongbayan/ai-code-review/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
@@ -21,6 +37,9 @@ ai-code-review = "ai_code_review.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+ai_code_review = ["py.typed"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

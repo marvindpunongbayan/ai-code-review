@@ -238,6 +238,72 @@ Large changes are reviewed in several parts, shown as **Part 1/3**, **Part 2/3**
 
 ---
 
+## Use it as a Python package
+
+You do not need CI to use it. Install it anywhere with Python 3.10 or newer:
+
+```bash
+pip install "ai-code-review @ git+https://github.com/marvindpunongbayan/ai-code-review.git@v0.1.0"
+```
+
+Or, without `git` installed:
+
+```bash
+pip install "ai-code-review @ https://github.com/marvindpunongbayan/ai-code-review/archive/v0.1.0.tar.gz"
+```
+
+In a `requirements.txt`, use the same text on one line:
+
+```
+ai-code-review @ git+https://github.com/marvindpunongbayan/ai-code-review.git@v0.1.0
+```
+
+This installs the `ai-code-review` command, which reads the same environment variables as the CI setups above, and the `ai_code_review` library.
+
+### Use it as a library
+
+The most useful entry point is `main`. Give it a provider (where the diff comes from and where the comment goes) and it does the rest: filter, batch, review with Claude, and post.
+
+```python
+from ai_code_review import FileDiff, PullInfo, main
+
+
+class MyProvider:
+    def pull_info(self):
+        return PullInfo(title="Add invoice export", description="Adds a CSV export.")
+
+    def diffs(self):
+        return [FileDiff(path="app/export.py", diff="@@ -1 +1 @@\n-old\n+new")]
+
+    def has_review(self, marker):
+        return False  # return True if a comment containing `marker` already exists
+
+    def post(self, body):
+        print(body)  # send the comment wherever you like
+
+
+exit_code = main(env={"ANTHROPIC_API_KEY": "sk-ant-..."}, provider=MyProvider())
+```
+
+`main` returns `0` on success or when there is nothing to review, `1` when the review failed, and `2` when a setting is missing or invalid. Settings are the same names as in [Customize](#customize), passed in `env`.
+
+This is how you add a platform that is not built in, such as Bitbucket or Gitea.
+
+What the package exports:
+
+| Name | What it is |
+|---|---|
+| `main(env, provider, client, sleep)` | Runs a full review and returns an exit code |
+| `Config` | Settings parsed from environment variables. `Config.from_env(env)` |
+| `FileDiff(path, diff)` | One changed file. `diff` starts at the first `@@` hunk |
+| `PullInfo(title, description)` | The title and description sent to Claude |
+| `Provider` | The four-method interface a platform adapter implements |
+| `GitLab`, `GitHub` | The built-in adapters |
+| `build_block`, `make_batches` | The filtering, truncation, and batching steps, usable on their own |
+| `ConfigError`, `NotApplicable` | Errors for bad settings and for runs outside a merge or pull request |
+
+---
+
 ## Develop
 
 ```bash
@@ -256,15 +322,19 @@ python3 -m venv .venv
 | `gitlab/ai-code-review.gitlab-ci.yml` | GitLab CI template |
 | `action.yml` | GitHub Action |
 
-To add another platform (Bitbucket, Gitea), write a class with the four methods in `providers.py` (`pull_info`, `diffs`, `has_review`, `post`) and register it in `create_provider`.
+To add another platform (Bitbucket, Gitea), write a class with the four methods in `providers.py` (`pull_info`, `diffs`, `has_review`, `post`) and register it in `create_provider`. To use one without changing this repository, see [Use it as a library](#use-it-as-a-library).
 
 ## Release
 
-Tag a version and push the tag. Users pin that tag in their setup.
+1. Bump `version` in `pyproject.toml` and `__version__` in `src/ai_code_review/__init__.py` to the same number.
+2. Run the tests.
+3. Tag the commit and push the tag. Users pin that tag in their setup.
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.1
+git push origin v0.1.1
 ```
 
-Bump `version` in `pyproject.toml` and `__version__` in `src/ai_code_review/__init__.py` to match.
+## License
+
+[MIT](LICENSE)
